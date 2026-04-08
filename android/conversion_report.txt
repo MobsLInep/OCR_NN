@@ -1,0 +1,43 @@
+============================================================
+  TFLite Export Report
+============================================================
+
+  Generated: 2026-04-08 02:05:09
+  Benchmark images: 200
+
+----------------------------------------
+  Model Sizes
+----------------------------------------
+             int8:    11.43 MB
+             fp32:    14.35 MB
+
+----------------------------------------
+  Latency (avg ms / image)
+----------------------------------------
+          pytorch:    18.76 ms
+             int8:    17.58 ms
+             fp32:    24.62 ms
+
+----------------------------------------
+  CER vs PyTorch (greedy CTC)
+----------------------------------------
+             int8: 0.500000
+             fp32: 0.000000
+
+----------------------------------------
+  ONNX Validation
+----------------------------------------
+  Passed: True
+  Max diff: 2.9802322387695312e-08
+  Widths tested: [64, 128, 192, 256, 384, 512]
+
+----------------------------------------
+  Conversion Notes
+----------------------------------------
+  * ONNX: dynamic width, dynamic time steps.
+  * TFLite: fixed input shape (1, 1, 32, 256). Android app resizes.
+  * Conversion: PyTorch -> ONNX -> TFLite via onnx2tf flatbuffer_direct.
+  * INT8: full integer quantization with representative dataset.
+  * FP16: weight-only float16 quantization (recommended for GPU delegate).
+
+============================================================

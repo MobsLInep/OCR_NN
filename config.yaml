@@ -1,0 +1,133 @@
+# OCR Neural Network - Configuration
+# All paths are relative to the project root (ocr-project/)
+
+project_root: "."
+
+# ---------------------------------------------------------------------------
+# Data
+# ---------------------------------------------------------------------------
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  annotations_dir: "data/annotations"
+
+  # External datasets (absolute paths or URLs)
+  synthtext_dir: "/data/SynthText"
+  iiit5k_dir: "/data/IIIT5K"
+
+# ---------------------------------------------------------------------------
+# PDF rendering
+# ---------------------------------------------------------------------------
+renderer:
+  dpi: 150
+  grayscale: true
+  format: "png"
+
+  # Preprocessing
+  preprocess:
+    binarize: true          # Otsu thresholding
+    deskew: true            # deskew via Hough lines
+    min_line_height: 10     # px, discard smaller crops
+    min_word_width: 4       # px
+
+  # Line/word cropping
+  crops:
+    save_lines: true
+    save_words: true
+    padding_px: 2           # extra padding around crop
+
+# ---------------------------------------------------------------------------
+# Dataset loader
+# ---------------------------------------------------------------------------
+dataset:
+  image_height: 32          # standard for CRNN
+  image_min_width: 64
+  image_max_width: 512
+  charset: "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~ "
+  max_label_length: 50
+  use_synthtext: true
+  use_iiit5k: true
+
+# ---------------------------------------------------------------------------
+# Augmentation
+# ---------------------------------------------------------------------------
+augmentation:
+  enabled: true
+  random_noise:
+    enabled: true
+    std_range: [0.01, 0.08]
+  random_blur:
+    enabled: true
+    kernel_range: [3, 7]
+    prob: 0.3
+  brightness_jitter:
+    enabled: true
+    factor_range: [0.5, 1.5]
+  random_erasing:
+    enabled: false
+    prob: 0.1
+
+# ---------------------------------------------------------------------------
+# Model (CRNN) - placeholder for Phase 2
+# ---------------------------------------------------------------------------
+model:
+  name: "crnn"
+  checkpoint_dir: "models/checkpoints"
+  pretrained_path: null
+  num_classes: 96          # 95 printable ASCII + 1 blank
+  pretrained: true         # ImageNet weights for the CNN backbone
+  cnn:
+    backbone: "mobilenetv3_small"
+  lstm:
+    hidden_size: 256
+    num_layers: 2
+    dropout: 0.3
+  ctc:
+    blank_label: 0
+
+# ---------------------------------------------------------------------------
+# Training
+# ---------------------------------------------------------------------------
+training:
+  batch_size: 64
+  num_workers: 4
+  epochs: 50
+  lr: 0.0001
+  weight_decay: 0.01
+  grad_clip: 5.0
+  mixed_precision: true
+  device: "cuda"
+  log_wandb: false
+  wandb_project: "ocr-crnn"
+
+# ---------------------------------------------------------------------------
+# Evaluation
+# ---------------------------------------------------------------------------
+evaluation:
+  beam_width: 5
+  batch_size: 64
+  num_workers: 4
+
+# ---------------------------------------------------------------------------
+# Export
+# ---------------------------------------------------------------------------
+export:
+  format: "tflite"
+  output_path: "android/model.tflite"
+
+  onnx:
+    output_path: "android/model.onnx"
+    opset_version: 15
+
+  tflite:
+    int8_output: "android/ocr_int8.tflite"
+    fp16_output: "android/ocr_fp16.tflite"
+    quantization:
+      representative_samples: 100
+    benchmark:
+      num_images: 200
+
+  # Fixed width for TFLite export (TFLite struggles with fully dynamic input shapes).
+  # The model internally reshapes width via MobileNetV3's spatial reduction,
+  # so we fix input width at 256 — any other width is resized at inference time.
+  fixed_input_width: 256
